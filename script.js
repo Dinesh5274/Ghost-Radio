@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id);
 const W=800,H=600, TILE=40;
 let state='menu',level=0,score=0,bestScore=0,time=180,battery=100,health=3,last=0,radio=false,frequency=88,scanned=false,signal='STATIC',hint='',levelClock=0;
 try{bestScore=Math.max(0,parseInt(localStorage.getItem('ghostRadioBestScore')||'0',10)||0);}catch{}
-let phase=0,calibrationProgress=0,locked=false,audioCtx=null,muted=false,lastStep=0,lastWhisper=0,lastGrowl=0,lastHeartbeat=0,ambientOsc=null,ambientGain=null,stepCount=0,lastTuneAt=0;
+let phase=0,calibrationProgress=0,locked=false,audioCtx=null,muted=false,lastStep=0,lastWhisper=0,lastGrowl=0,lastHeartbeat=0,ambientOsc=null,ambientGain=null,stepCount=0,lastTuneAt=0,shakeTime=0;
 const player={x:90,y:500,r:11,speed:190,invuln:0,faceX:0,faceY:-1};
 let walls=[],ghosts=[],clue=null,exit=null,interference=[],lamps=[],batteries=[],safeKnown=false,fragments=0,keys={};
 const levels=[
@@ -178,7 +178,7 @@ function interact(){
 }
 function update(dt){
  if(state!=='playing')return;
- levelClock+=dt;time-=dt;battery-=dt*(radio?1.6:.18);player.invuln=Math.max(0,player.invuln-dt);
+ levelClock+=dt;time-=dt;battery-=dt*(radio?1.6:.18);player.invuln=Math.max(0,player.invuln-dt);shakeTime=Math.max(0,shakeTime-dt);
   if(radio && keys[' ']){if(aligned()){calibrationProgress=Math.min(1,calibrationProgress+dt);if(calibrationProgress>=1)finishCalibration();}else calibrationProgress=0;}
   if(!radio && (keys.ArrowLeft||keys.ArrowRight||keys.ArrowUp||keys.ArrowDown||keys.a||keys.d||keys.w||keys.s)){if(levelClock-lastStep>.34){sound('step');lastStep=levelClock;}}
   const nearest=ghosts.reduce((m,g)=>Math.min(m,Math.hypot(player.x-g.x,player.y-g.y)),Infinity);
@@ -195,11 +195,13 @@ function update(dt){
   const sp=g.speed*(radio?1.12:1);
   let nx=g.x+dx/d*sp*dt,ny=g.y+dy/d*sp*dt;
   if(!collides(nx,g.y,g.r))g.x=nx;if(!collides(g.x,ny,g.r))g.y=ny;
-  if(d<player.r+g.r+2&&player.invuln===0){health--;player.invuln=1.5;player.x=90;player.y=500;$('message').textContent='A ghost found you. Keep moving!';sound('scream');if(health<=0){state='lose';closeRadio();updateAmbience();syncStartButton();}updateHUD();}
+  if(d<player.r+g.r+2&&player.invuln===0){health--;player.invuln=1.5;shakeTime=.42;player.x=90;player.y=500;$('message').textContent='A ghost found you. Keep moving!';sound('scream');if(health<=0){state='lose';closeRadio();updateAmbience();syncStartButton();}updateHUD();}
  });
  updateHUD();
 }
 function draw(){
+ ctx.save();
+ if(shakeTime>0){const mag=shakeTime*14;ctx.translate((Math.random()-.5)*mag,(Math.random()-.5)*mag);}
  ctx.fillStyle='#080f14';ctx.fillRect(0,0,W,H);
  // subtle floor base + tile grid
  ctx.fillStyle='#101b1e';ctx.fillRect(24,24,752,552);
@@ -336,8 +338,14 @@ function draw(){
  ctx.restore();
  // compact objective marker
  if(state==='playing'&&!radio){ctx.fillStyle='rgba(5,12,15,.72)';ctx.fillRect(34,34,310,30);ctx.fillStyle='#c7d8ce';ctx.font='12px monospace';ctx.fillText(clue&&!clue.found?'OBJECTIVE: FIND THE YELLOW NOTE':!safeKnown?'OBJECTIVE: CALIBRATE THE RADIO':'OBJECTIVE: REACH THE GREEN EXIT',46,54);}
- // vignette
- let v=ctx.createRadialGradient(player.x,player.y,110,player.x,player.y,500);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.78)');ctx.fillStyle=v;ctx.fillRect(0,0,W,H);
+ // proximity danger vignette
+ const nearestDist=ghosts.reduce((m,g)=>Math.min(m,Math.hypot(player.x-g.x,player.y-g.y)),Infinity);
+ const danger=state==='playing'?Math.max(0,Math.min(1,(210-nearestDist)/160)):0;
+ let v=ctx.createRadialGradient(player.x,player.y,110-danger*25,player.x,player.y,500);
+ v.addColorStop(0,'rgba(0,0,0,0)');
+ v.addColorStop(1,`rgba(${Math.round(danger*115)},${Math.round(danger*8)},${Math.round(danger*18)},${.76+danger*.16})`);
+ ctx.fillStyle=v;ctx.fillRect(0,0,W,H);
+ if(shakeTime>0){ctx.fillStyle=`rgba(255,40,65,${shakeTime*.28})`;ctx.fillRect(0,0,W,H);}
  if(radio){
   ctx.fillStyle='rgba(3,8,10,.9)';ctx.fillRect(0,0,W,H);ctx.strokeStyle='#4f8b65';ctx.lineWidth=2;ctx.strokeRect(105,105,590,390);
   if(signal!=='FREQUENCY FOUND'&&signal!=='SAFE ROOM LOCATED'){
@@ -362,6 +370,7 @@ function draw(){
   ctx.fillText('A/D FREQUENCY   W/S ALIGN WAVES   HOLD SPACE 1s   ESC CLOSE',140,455);
  }
  if(state==='menu'||state==='paused'||state==='win'||state==='lose'){ctx.fillStyle='rgba(2,6,9,.82)';ctx.fillRect(0,0,W,H);ctx.textAlign='center';ctx.fillStyle='#a3ffad';ctx.font='bold 38px monospace';ctx.fillText(state==='menu'?'GHOST RADIO':state==='paused'?'PAUSED':state==='win'?'BROADCAST COMPLETE':'SIGNAL LOST',400,230);ctx.fillStyle='#dce7e1';ctx.font='17px monospace';ctx.fillText(state==='menu'?'A three-floor survival transmission':state==='paused'?'Signal held in standby':state==='win'?'You escaped Facility 09.':'The entities consumed the signal.',400,270);ctx.font='14px monospace';ctx.fillText(state==='menu'?'Press START GAME below':state==='paused'?'Press P or RESUME to continue':'Press PLAY AGAIN to try another run',400,315);ctx.textAlign='left';}
+ ctx.restore();
 }
 function frame(t){let dt=Math.min(.04,(t-last)/1000||0);last=t;update(dt);draw();requestAnimationFrame(frame);}
 window.addEventListener('keydown',e=>{let k=e.key.toLowerCase();if(k==='m'&&!e.repeat){toggleMute();return;}if(k==='p'&&!e.repeat&&(state==='playing'||state==='paused')){togglePause();return;}keys[e.key]=true;keys[k]=true;if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();
