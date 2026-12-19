@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id);
 const W=800,H=600, TILE=40;
 let state='menu',level=0,score=0,time=180,battery=100,health=3,last=0,radio=false,frequency=88,scanned=false,signal='STATIC',hint='',levelClock=0;
 let phase=0,calibrationProgress=0,locked=false,audioCtx=null,lastStep=0,lastWhisper=0,lastGrowl=0,lastHeartbeat=0,ambientOsc=null,ambientGain=null,stepCount=0,lastTuneAt=0;
-const player={x:90,y:500,r:11,speed:190,invuln:0};
+const player={x:90,y:500,r:11,speed:190,invuln:0,faceX:0,faceY:-1};
 let walls=[],ghosts=[],clue=null,exit=null,interference=[],safeKnown=false,fragments=0,keys={};
 const levels=[
  {name:'THE FIRST SIGNAL',target:91.5,seconds:180,ghosts:1,clue:'A maintenance note: “The shelter hums at ninety-one point five.”',layout:0},
@@ -84,7 +84,7 @@ function finishCalibration(){
 function buildLevel(){
  const L=levels[level];
  if(ambientOsc)ambientOsc.frequency.setTargetAtTime(level===2?43:level===1?49:55,audioCtx.currentTime,.8);time=L.seconds;battery=100;radio=false;frequency=88;scanned=false;signal='STATIC';safeKnown=false;fragments=0;levelClock=0;resetCalibration();
- player.x=90;player.y=500;player.invuln=0;
+ player.x=90;player.y=500;player.invuln=0;player.faceX=0;player.faceY=-1;
  walls=[{x:0,y:0,w:800,h:24},{x:0,y:576,w:800,h:24},{x:0,y:0,w:24,h:600},{x:776,y:0,w:24,h:600},
  {x:170,y:24,w:28,h:170},
  ...(level===2?[{x:170,y:194,w:95,h:26},{x:325,y:194,w:35,h:26}]:[{x:170,y:194,w:190,h:26}]),
@@ -104,6 +104,7 @@ function near(a,b,d){return Math.hypot(a.x-b.x,a.y-b.y)<d}
 function collides(x,y,r){return walls.some(w=>x+r>w.x&&x-r<w.x+w.w&&y+r>w.y&&y-r<w.y+w.h)}
 function move(dt){
  let dx=0,dy=0;if(keys.ArrowLeft||keys.a)dx--;if(keys.ArrowRight||keys.d)dx++;if(keys.ArrowUp||keys.w)dy--;if(keys.ArrowDown||keys.s)dy++;
+ if(dx||dy){const n=Math.hypot(dx,dy);player.faceX=dx/n;player.faceY=dy/n;}
  const n=Math.hypot(dx,dy)||1;dx=dx/n*player.speed*dt;dy=dy/n*player.speed*dt;
  if(!collides(player.x+dx,player.y,player.r))player.x+=dx;
  if(!collides(player.x,player.y+dy,player.r))player.y+=dy;
@@ -210,13 +211,8 @@ function draw(){
  const armSwing=isMoving?Math.sin(walkPhase+Math.PI)*2.2:0;
  // Human-shaped survivor sprite: head, shoulders, torso, arms, legs and boots.
  // Keep the collision circle unchanged so the existing level geometry remains fair.
- let faceX=0,faceY=-1;
- if(keys.ArrowLeft||keys.a)faceX=-1,faceY=0;
- if(keys.ArrowRight||keys.d)faceX=1,faceY=0;
- if(keys.ArrowUp||keys.w)faceX=0,faceY=-1;
- if(keys.ArrowDown||keys.s)faceX=0,faceY=1;
  ctx.save();ctx.translate(player.x,player.y+(isMoving?Math.sin(walkPhase*2)*.8:0));
- ctx.rotate(Math.atan2(faceY,faceX)+Math.PI/2);
+ ctx.rotate(Math.atan2(player.faceY,player.faceX)+Math.PI/2);
  const skin=player.invuln>0?'#ff8990':'#d9c6a7';
  const coat=player.invuln>0?'#9c3846':'#344d49';
  // ground shadow
