@@ -69,6 +69,7 @@ function sound(name){
  if(name==='scream'){tone(520,.8,'sawtooth',.05,-390);tone(760,.55,'triangle',.03,-500);noiseBurst(.7,.03,3200);}
  if(name==='lock'){tone(660,.12,'sine',.04,180);setTimeout(()=>tone(990,.2,'sine',.035,100),130);}
 }
+function closeRadio(){radio=false;keys[' ']=false;$('radioPanel').style.display='none';}
 function resetCalibration(){phase=0.72;calibrationProgress=0;locked=false;}
 function aligned(){
  const freqOK=Math.abs(frequency-levels[level].target)<.16;
@@ -83,7 +84,7 @@ function finishCalibration(){
 
 function buildLevel(){
  const L=levels[level];
- if(ambientOsc)ambientOsc.frequency.setTargetAtTime(level===2?43:level===1?49:55,audioCtx.currentTime,.8);time=L.seconds;battery=100;radio=false;frequency=88;scanned=false;signal='STATIC';safeKnown=false;fragments=0;levelClock=0;resetCalibration();
+ if(ambientOsc)ambientOsc.frequency.setTargetAtTime(level===2?43:level===1?49:55,audioCtx.currentTime,.8);time=L.seconds;battery=100;closeRadio();frequency=88;scanned=false;signal='STATIC';safeKnown=false;fragments=0;levelClock=0;resetCalibration();
  player.x=90;player.y=500;player.invuln=0;player.faceX=0;player.faceY=-1;
  walls=[{x:0,y:0,w:800,h:24},{x:0,y:576,w:800,h:24},{x:0,y:0,w:24,h:600},{x:776,y:0,w:24,h:600},
  {x:170,y:24,w:28,h:170},
@@ -134,7 +135,7 @@ function scan(){
 }
 function interact(){
  if(clue&&!clue.found&&near(player,clue,42)){clue.found=true;score+=50;$('message').textContent=levels[level].clue+' Tune the radio to the frequency hidden in the clue.';return;}
- if(near(player,exit,48)&&safeKnown){score+=250;level++;if(level>=3){state='win';$('message').textContent='You escaped Facility 09. The final broadcast is silent.';}else{buildLevel();$('message').textContent='Level cleared. The next floor is worse.';}return;}
+ if(near(player,exit,48)&&safeKnown){score+=250;level++;if(level>=3){state='win';closeRadio();$('message').textContent='You escaped Facility 09. The final broadcast is silent.';}else{buildLevel();$('message').textContent='Level cleared. The next floor is worse.';}return;}
  if(near(player,exit,48)&&!safeKnown)$('message').textContent='The exit is sealed. Find the correct safe-room frequency first.';
 }
 function update(dt){
@@ -146,14 +147,14 @@ function update(dt){
   if(nearest<260 && levelClock-lastWhisper>(level===2?4.8:6.5)){sound('whisper');lastWhisper=levelClock;}
   if(nearest<150 && levelClock-lastGrowl>(level===2?2.8:4.2)){sound('growl');lastGrowl=levelClock;}
   if(nearest<92 && levelClock-lastHeartbeat>1.25){sound('heartbeat');lastHeartbeat=levelClock;}
- if(time<=0||battery<=0){state='lose';$('message').textContent='The signal died before you escaped. Restart and try another route.';return;}
+ if(time<=0||battery<=0){state='lose';closeRadio();$('message').textContent='The signal died before you escaped. Restart and try another route.';return;}
  if(!radio)move(dt);
  ghosts.forEach(g=>{
   const dx=player.x-g.x,dy=player.y-g.y,d=Math.hypot(dx,dy)||1;
   const sp=g.speed*(radio?1.12:1);
   let nx=g.x+dx/d*sp*dt,ny=g.y+dy/d*sp*dt;
   if(!collides(nx,g.y,g.r))g.x=nx;if(!collides(g.x,ny,g.r))g.y=ny;
-  if(d<player.r+g.r+2&&player.invuln===0){health--;player.invuln=1.5;player.x=90;player.y=500;$('message').textContent='A ghost found you. Keep moving!';sound('scream');if(health<=0)state='lose';}
+  if(d<player.r+g.r+2&&player.invuln===0){health--;player.invuln=1.5;player.x=90;player.y=500;$('message').textContent='A ghost found you. Keep moving!';sound('scream');if(health<=0){state='lose';closeRadio();}}
  });
  $('time').textContent=Math.ceil(time)+'s';$('battery').textContent=Math.ceil(battery)+'%';$('score').textContent=score;$('health').textContent='♥ '.repeat(Math.max(0,health));
 }
@@ -268,7 +269,7 @@ window.addEventListener('keydown',e=>{let k=e.key.toLowerCase();keys[e.key]=true
  if(state!=='playing')return;
  if(k===' '&&!radio){radio=true;resetCalibration();$('radioPanel').style.display='block';updateSignal();sound('static');}
  if(k===' '&&radio&&!e.repeat)scan();
- if(k==='escape'){radio=false;keys[' ']=false;$('radioPanel').style.display='none';}
+ if(k==='escape'){closeRadio();}
  if(radio&&(k==='a'||k==='arrowleft'))tune(-1);if(radio&&(k==='d'||k==='arrowright'))tune(1);
  if(radio&&k==='w'){phase-=.12;calibrationProgress=0;locked=false;sound('phase');}
  if(radio&&k==='s'){phase+=.12;calibrationProgress=0;locked=false;sound('phase');}
