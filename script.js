@@ -144,8 +144,9 @@ function near(a,b,d){return Math.hypot(a.x-b.x,a.y-b.y)<d}
 function collides(x,y,r){return walls.some(w=>x+r>w.x&&x-r<w.x+w.w&&y+r>w.y&&y-r<w.y+w.h)}
 function move(dt){
  let dx=0,dy=0;if(keys.ArrowLeft||keys.a)dx--;if(keys.ArrowRight||keys.d)dx++;if(keys.ArrowUp||keys.w)dy--;if(keys.ArrowDown||keys.s)dy++;
- if(dx||dy){const n=Math.hypot(dx,dy);player.faceX=dx/n;player.faceY=dy/n;}
- const n=Math.hypot(dx,dy)||1;dx=dx/n*player.speed*dt;dy=dy/n*player.speed*dt;
+ if(!dx&&!dy)return;
+ const n=Math.hypot(dx,dy);player.faceX=dx/n;player.faceY=dy/n;
+ dx=player.faceX*player.speed*dt;dy=player.faceY*player.speed*dt;
  if(!collides(player.x+dx,player.y,player.r))player.x+=dx;
  if(!collides(player.x,player.y+dy,player.r))player.y+=dy;
 }
@@ -194,8 +195,15 @@ function update(dt){
  ghosts.forEach(g=>{
   const dx=player.x-g.x,dy=player.y-g.y,d=Math.hypot(dx,dy)||1;
   const sp=g.speed*(radio?1.12:1);
-  let nx=g.x+dx/d*sp*dt,ny=g.y+dy/d*sp*dt;
-  if(!collides(nx,g.y,g.r))g.x=nx;if(!collides(g.x,ny,g.r))g.y=ny;
+  const drift=Math.sin(levelClock*1.4+g.phase)*0.22;
+  const vx=(dx/d-dy/d*drift)*sp*dt;
+  const vy=(dy/d+dx/d*drift)*sp*dt;
+  const hitX=collides(g.x+vx,g.y,g.r);
+  const hitY=collides(g.x,g.y+vy,g.r);
+  if(!hitX)g.x+=vx;
+  if(!hitY)g.y+=vy;
+  if(hitX&&!hitY){const slideY=(dy>=0?1:-1)*sp*dt*.6;if(!collides(g.x,g.y+slideY,g.r))g.y+=slideY;}
+  if(hitY&&!hitX){const slideX=(dx>=0?1:-1)*sp*dt*.6;if(!collides(g.x+slideX,g.y,g.r))g.x+=slideX;}
   if(d<player.r+g.r+2&&player.invuln===0){health--;player.invuln=1.5;shakeTime=.42;player.x=90;player.y=500;$('message').textContent='A ghost found you. Keep moving!';sound('scream');if(health<=0){state='lose';closeRadio();updateAmbience();syncStartButton();}updateHUD();}
  });
  updateHUD();
