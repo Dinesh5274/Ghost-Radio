@@ -207,7 +207,15 @@ function draw(){
   lg.addColorStop(0,`rgba(${l.tint},${pulse})`);lg.addColorStop(1,`rgba(${l.tint},0)`);
   ctx.fillStyle=lg;ctx.beginPath();ctx.arc(l.x,l.y,118,0,Math.PI*2);ctx.fill();
  });
- walls.forEach(w=>{ctx.fillStyle='#354148';ctx.fillRect(w.x,w.y,w.w,w.h);ctx.fillStyle='#536169';ctx.fillRect(w.x,w.y,w.w,4);});
+ walls.forEach(w=>{
+  ctx.fillStyle='rgba(0,0,0,.38)';ctx.fillRect(w.x+4,w.y+5,w.w,w.h);
+  const wg=ctx.createLinearGradient(w.x,w.y,w.x,w.y+w.h);
+  wg.addColorStop(0,'#415058');wg.addColorStop(1,'#29343b');
+  ctx.fillStyle=wg;ctx.fillRect(w.x,w.y,w.w,w.h);
+  ctx.fillStyle='#5f7078';ctx.fillRect(w.x,w.y,w.w,3);
+  ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(w.x,w.y+w.h-3,w.w,3);
+  ctx.strokeStyle='#1f282e';ctx.lineWidth=1;ctx.strokeRect(w.x+.5,w.y+.5,w.w-1,w.h-1);
+ });
  // interference fields
  interference.forEach(z=>{ctx.fillStyle='rgba(157,65,177,.13)';ctx.beginPath();ctx.arc(z.x,z.y,z.r,0,Math.PI*2);ctx.fill();ctx.strokeStyle='rgba(196,113,220,.35)';ctx.stroke();});
  // clue
