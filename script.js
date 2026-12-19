@@ -347,27 +347,59 @@ function draw(){
  ctx.fillStyle=v;ctx.fillRect(0,0,W,H);
  if(shakeTime>0){ctx.fillStyle=`rgba(255,40,65,${shakeTime*.28})`;ctx.fillRect(0,0,W,H);}
  if(radio){
-  ctx.fillStyle='rgba(3,8,10,.9)';ctx.fillRect(0,0,W,H);ctx.strokeStyle='#4f8b65';ctx.lineWidth=2;ctx.strokeRect(105,105,590,390);
+  ctx.fillStyle='rgba(3,8,10,.92)';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#091318';ctx.fillRect(105,105,590,390);
+  ctx.strokeStyle=locked?'#8dff9c':aligned()?'#d4ff8d':'#4f8b65';ctx.lineWidth=2;ctx.strokeRect(105,105,590,390);
   if(signal!=='FREQUENCY FOUND'&&signal!=='SAFE ROOM LOCATED'){
    ctx.save();ctx.globalAlpha=.08+Math.random()*.08;ctx.fillStyle='#b8d8cf';
    for(let n=0;n<9;n++)ctx.fillRect(118,165+Math.random()*265,564,1+Math.random()*2);
    ctx.restore();
   }
-  ctx.fillStyle='#a7ffad';ctx.font='bold 20px monospace';ctx.fillText('GHOST RADIO // SIGNAL CALIBRATION',140,145);
-  ctx.font='bold 42px monospace';ctx.fillText(frequency.toFixed(1)+' MHz',140,205);
-  ctx.fillStyle='#e1d18d';ctx.font='13px monospace';ctx.fillText('REFERENCE',140,242);
-  ctx.fillStyle='#9aff9f';ctx.fillText('TUNED SIGNAL',425,242);
-  for(let i=0;i<2;i++){
-   ctx.beginPath();ctx.lineWidth=2;ctx.strokeStyle=i===0?'#e7c879':'#8dff9c';
-   for(let x=0;x<=480;x+=3){
-    const y=300-Math.sin(x/480*Math.PI*8+(i===0?0:phase))*24;
-    if(x===0)ctx.moveTo(160+x,y);else ctx.lineTo(160+x,y);
-   }ctx.stroke();
+  ctx.fillStyle='#a7ffad';ctx.font='bold 20px monospace';ctx.fillText('GHOST RADIO // SIGNAL CALIBRATION',140,142);
+  ctx.font='bold 40px monospace';ctx.fillText(frequency.toFixed(1)+' MHz',140,192);
+  // live signal strength meter
+  const freqDiff=Math.abs(frequency-levels[level].target);
+  const strength=Math.max(0,Math.min(1,1-freqDiff/6));
+  const bars=10;
+  for(let b=0;b<bars;b++){
+   const active=b<Math.ceil(strength*bars);
+   ctx.fillStyle=active?(strength>.9?'#8dff9c':strength>.6?'#e7c879':'#ff7d6b'):'#1f2d30';
+   ctx.fillRect(495+b*15,186-(b+1)*2.6,10,(b+1)*2.6);
   }
-  ctx.fillStyle='#60746a';ctx.fillRect(160,365,480,9);ctx.fillStyle='#9aff9f';ctx.fillRect(160,365,480*calibrationProgress,9);
+  ctx.fillStyle='#8ea4a0';ctx.font='11px monospace';ctx.fillText('SIGNAL: '+signal,495,204);
+  // frequency dial ruler (88 - 108 MHz)
+  ctx.strokeStyle='#3f5c52';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(140,224);ctx.lineTo(660,224);ctx.stroke();
+  for(let f=88;f<=108;f+=1){
+   const tx=140+((f-88)/20)*520;
+   const major=f%4===0;
+   ctx.strokeStyle=major?'#7da391':'#344c44';ctx.beginPath();ctx.moveTo(tx,224);ctx.lineTo(tx,major?214:219);ctx.stroke();
+   if(major){ctx.fillStyle='#7da391';ctx.font='10px monospace';ctx.fillText(String(f),tx-7,236);}
+  }
+  const needleX=140+((frequency-88)/20)*520;
+  ctx.fillStyle='#ff6b7c';ctx.fillRect(needleX-1.5,209,3,18);
+  // oscilloscope grid
+  ctx.fillStyle='#061013';ctx.fillRect(155,254,490,92);
+  ctx.strokeStyle='#18302b';ctx.lineWidth=1;
+  for(let gx=155;gx<=645;gx+=49){ctx.beginPath();ctx.moveTo(gx,254);ctx.lineTo(gx,346);ctx.stroke();}
+  for(let gy=254;gy<=346;gy+=23){ctx.beginPath();ctx.moveTo(155,gy);ctx.lineTo(645,gy);ctx.stroke();}
+  ctx.fillStyle='#e1d18d';ctx.font='12px monospace';ctx.fillText('REFERENCE',160,249);
+  ctx.fillStyle='#9aff9f';ctx.fillText('TUNED SIGNAL',556,249);
+  const jitter=signal==='INTERFERENCE'?5:freqDiff<.16?0:Math.min(6,freqDiff*1.2);
+  for(let i=0;i<2;i++){
+   ctx.save();
+   if(i===1&&(aligned()||locked)){ctx.shadowColor='#8dff9c';ctx.shadowBlur=10;}
+   ctx.beginPath();ctx.lineWidth=i===1?2.5:2;ctx.strokeStyle=i===0?'#e7c879':'#8dff9c';
+   for(let x=0;x<=480;x+=3){
+    const noise=i===1&&jitter?(Math.random()-.5)*jitter:0;
+    const y=300-Math.sin(x/480*Math.PI*8+(i===0?0:phase))*26+noise;
+    if(x===0)ctx.moveTo(160+x,y);else ctx.lineTo(160+x,y);
+   }ctx.stroke();ctx.restore();
+  }
+  ctx.fillStyle='#243632';ctx.fillRect(160,364,480,10);ctx.fillStyle=locked?'#8dff9c':'#a7ff9e';ctx.fillRect(160,364,480*calibrationProgress,10);
   ctx.fillStyle='#d3dfd7';ctx.font='14px monospace';
-  ctx.fillText(locked?'SIGNAL LOCKED':aligned()?'HOLD SPACE — '+Math.floor(calibrationProgress*100)+'%':'USE W/S TO ALIGN WAVES',160,410);
-  ctx.fillText('A/D FREQUENCY   W/S ALIGN WAVES   HOLD SPACE 1s   ESC CLOSE',140,455);
+  ctx.fillText(locked?'SIGNAL LOCKED — REACH THE GREEN EXIT':aligned()?'ALIGNED! HOLD SPACE — '+Math.floor(calibrationProgress*100)+'%':'USE A/D FOR FREQUENCY & W/S TO ALIGN WAVES',160,404);
+  ctx.fillStyle='#8da39d';ctx.font='12px monospace';
+  ctx.fillText('A/D FREQUENCY   W/S ALIGN WAVES   R RESET   HOLD SPACE 1s   ESC CLOSE',140,466);
  }
  if(state==='menu'||state==='paused'||state==='win'||state==='lose'){ctx.fillStyle='rgba(2,6,9,.82)';ctx.fillRect(0,0,W,H);ctx.textAlign='center';ctx.fillStyle='#a3ffad';ctx.font='bold 38px monospace';ctx.fillText(state==='menu'?'GHOST RADIO':state==='paused'?'PAUSED':state==='win'?'BROADCAST COMPLETE':'SIGNAL LOST',400,230);ctx.fillStyle='#dce7e1';ctx.font='17px monospace';ctx.fillText(state==='menu'?'A three-floor survival transmission':state==='paused'?'Signal held in standby':state==='win'?'You escaped Facility 09.':'The entities consumed the signal.',400,270);ctx.font='14px monospace';ctx.fillText(state==='menu'?'Press START GAME below':state==='paused'?'Press P or RESUME to continue':'Press PLAY AGAIN to try another run',400,315);ctx.textAlign='left';}
  ctx.restore();
