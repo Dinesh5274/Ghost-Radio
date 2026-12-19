@@ -125,6 +125,9 @@ function updateHUD(){
  $('score').textContent=score;
  $('best').textContent=bestScore;
  $('health').textContent=('♥ '.repeat(h)+'♡ '.repeat(3-h)).trim();
+ $('time').parentElement.classList.toggle('danger',state==='playing'&&time<=30);
+ $('battery').parentElement.classList.toggle('danger',state==='playing'&&battery<=25);
+ $('health').parentElement.classList.toggle('danger',state==='playing'&&health<=1);
 }
 function syncStartButton(){
  const btn=$('start');
