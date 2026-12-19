@@ -236,7 +236,15 @@ function draw(){
   ctx.fillRect(b.x-3,b.y-3+bob,6,7);
  });
  // clue
- if(clue&&!clue.found){ctx.fillStyle='#e8d28a';ctx.fillRect(clue.x-7,clue.y-9,14,18);ctx.fillStyle='#473d27';ctx.fillRect(clue.x-4,clue.y-5,8,2);}
+ if(clue&&!clue.found){
+  const p=.5+.5*Math.sin(levelClock*4);
+  const cg=ctx.createRadialGradient(clue.x,clue.y,2,clue.x,clue.y,26+p*6);
+  cg.addColorStop(0,`rgba(255,222,120,${.28+p*.15})`);cg.addColorStop(1,'rgba(255,222,120,0)');
+  ctx.fillStyle=cg;ctx.beginPath();ctx.arc(clue.x,clue.y,26+p*6,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#e8d28a';ctx.fillRect(clue.x-7,clue.y-9,14,18);
+  ctx.fillStyle='#473d27';ctx.fillRect(clue.x-4,clue.y-5,8,2);ctx.fillRect(clue.x-4,clue.y-1,6,2);ctx.fillRect(clue.x-4,clue.y+3,7,2);
+  if(near(player,clue,48)&&!radio){ctx.fillStyle='rgba(8,14,16,.85)';ctx.fillRect(clue.x-28,clue.y-30,56,16);ctx.fillStyle='#ffe292';ctx.font='bold 10px monospace';ctx.textAlign='center';ctx.fillText('[E] READ',clue.x,clue.y-19);ctx.textAlign='left';}
+ }
  // exit
  if(exit){ctx.strokeStyle=safeKnown?'#8dff9c':'#6d777a';ctx.lineWidth=4;ctx.beginPath();ctx.arc(exit.x,exit.y,exit.r,0,Math.PI*2);ctx.stroke();ctx.fillStyle=safeKnown?'rgba(91,255,126,.25)':'rgba(100,110,115,.12)';ctx.beginPath();ctx.arc(exit.x,exit.y,exit.r-4,0,Math.PI*2);ctx.fill();}
  // Smooth floating ghosts with layered glow, drifting wisps and subtle flicker
