@@ -2,7 +2,8 @@
 const c=document.getElementById('game'),ctx=c.getContext('2d');
 const $=id=>document.getElementById(id);
 const W=800,H=600, TILE=40;
-let state='menu',level=0,score=0,time=180,battery=100,health=3,last=0,radio=false,frequency=88,scanned=false,signal='STATIC',hint='',levelClock=0;
+let state='menu',level=0,score=0,bestScore=0,time=180,battery=100,health=3,last=0,radio=false,frequency=88,scanned=false,signal='STATIC',hint='',levelClock=0;
+try{bestScore=Math.max(0,parseInt(localStorage.getItem('ghostRadioBestScore')||'0',10)||0);}catch{}
 let phase=0,calibrationProgress=0,locked=false,audioCtx=null,lastStep=0,lastWhisper=0,lastGrowl=0,lastHeartbeat=0,ambientOsc=null,ambientGain=null,stepCount=0,lastTuneAt=0;
 const player={x:90,y:500,r:11,speed:190,invuln:0,faceX:0,faceY:-1};
 let walls=[],ghosts=[],clue=null,exit=null,interference=[],safeKnown=false,fragments=0,keys={};
@@ -101,10 +102,12 @@ function buildLevel(){
  $('level').textContent=(level+1)+'/3';$('message').textContent='Find the maintenance note. Press E near it to read the clue.';
 }
 function updateHUD(){
+ if(score>bestScore){bestScore=score;try{localStorage.setItem('ghostRadioBestScore',String(bestScore));}catch{}}
  const h=Math.max(0,Math.min(3,health));
  $('time').textContent=Math.ceil(Math.max(0,time))+'s';
  $('battery').textContent=Math.ceil(Math.max(0,battery))+'%';
  $('score').textContent=score;
+ $('best').textContent=bestScore;
  $('health').textContent=('♥ '.repeat(h)+'♡ '.repeat(3-h)).trim();
 }
 function syncStartButton(){
@@ -300,5 +303,5 @@ window.addEventListener('keyup',e=>{keys[e.key]=false;keys[e.key.toLowerCase()]=
 window.addEventListener('blur',()=>{keys={};});
 $('start').onclick=()=>{ensureAudio();startAmbience();if(state==='playing'||state==='paused')togglePause();else start();};
 $('restart').onclick=()=>{ensureAudio();startAmbience();start();};
-buildLevel();state='menu';$('level').textContent='—';$('time').textContent='—';$('battery').textContent='—';$('health').textContent='♥ ♥ ♥';requestAnimationFrame(frame);
+buildLevel();state='menu';$('level').textContent='—';$('time').textContent='—';$('battery').textContent='—';$('best').textContent=bestScore;$('health').textContent='♥ ♥ ♥';requestAnimationFrame(frame);
 })();
