@@ -13,11 +13,16 @@ const levels=[
  {name:'THE FINAL BROADCAST',target:103.4,seconds:150,ghosts:2,clue:'Three relay marks read 101.0 · 102.2 · 103.4. The last one is the key.',layout:2}
 ];
 
+function updateAmbience(){
+ if(!ambientGain||!audioCtx)return;
+ const target=muted?0:state==='playing'?0.012:state==='paused'?0.004:0.003;
+ ambientGain.gain.setTargetAtTime(target,audioCtx.currentTime,.12);
+}
 function toggleMute(){
  muted=!muted;
  const btn=$('mute');
  if(btn){btn.textContent=muted?'AUDIO: OFF':'AUDIO: ON';btn.setAttribute('aria-pressed',String(muted));}
- if(ambientGain&&audioCtx)ambientGain.gain.setTargetAtTime(muted?0:0.012,audioCtx.currentTime,.08);
+ updateAmbience();
 }
 function ensureAudio(){
  if(!audioCtx){
@@ -92,7 +97,7 @@ function finishCalibration(){
 
 function buildLevel(){
  const L=levels[level];
- if(ambientOsc)ambientOsc.frequency.setTargetAtTime(level===2?43:level===1?49:55,audioCtx.currentTime,.8);time=L.seconds;battery=100;closeRadio();frequency=88;scanned=false;signal='STATIC';safeKnown=false;fragments=0;levelClock=0;resetCalibration();
+ if(ambientOsc&&audioCtx)ambientOsc.frequency.setTargetAtTime(level===2?43:level===1?49:55,audioCtx.currentTime,.8);time=L.seconds;battery=100;closeRadio();frequency=88;scanned=false;signal='STATIC';safeKnown=false;fragments=0;levelClock=0;resetCalibration();
  player.x=90;player.y=500;player.invuln=0;player.faceX=0;player.faceY=-1;
  walls=[{x:0,y:0,w:800,h:24},{x:0,y:576,w:800,h:24},{x:0,y:0,w:24,h:600},{x:776,y:0,w:24,h:600},
  {x:170,y:24,w:28,h:170},
@@ -127,9 +132,10 @@ function syncStartButton(){
 function togglePause(){
  if(state==='playing'){state='paused';keys={};$('message').textContent='Transmission paused. Press P or RESUME to continue.';}
  else if(state==='paused'){state='playing';$('message').textContent='Transmission resumed.';}
+ updateAmbience();
  syncStartButton();
 }
-function start(){state='playing';level=0;score=0;health=3;buildLevel();updateHUD();syncStartButton();}
+function start(){state='playing';level=0;score=0;health=3;buildLevel();updateHUD();updateAmbience();syncStartButton();}
 function near(a,b,d){return Math.hypot(a.x-b.x,a.y-b.y)<d}
 function collides(x,y,r){return walls.some(w=>x+r>w.x&&x-r<w.x+w.w&&y+r>w.y&&y-r<w.y+w.h)}
 function move(dt){
@@ -164,7 +170,7 @@ function scan(){
 }
 function interact(){
  if(clue&&!clue.found&&near(player,clue,42)){clue.found=true;score+=50;$('message').textContent=levels[level].clue+' Tune the radio to the frequency hidden in the clue.';return;}
- if(near(player,exit,48)&&safeKnown){score+=250;level++;if(level>=3){state='win';closeRadio();updateHUD();syncStartButton();$('message').textContent='You escaped Facility 09. The final broadcast is silent.';}else{buildLevel();updateHUD();$('message').textContent='Level cleared. The next floor is worse.';}return;}
+ if(near(player,exit,48)&&safeKnown){score+=250;level++;if(level>=3){state='win';closeRadio();updateHUD();updateAmbience();syncStartButton();$('message').textContent='You escaped Facility 09. The final broadcast is silent.';}else{buildLevel();updateHUD();updateAmbience();$('message').textContent='Level cleared. The next floor is worse.';}return;}
  if(near(player,exit,48)&&!safeKnown)$('message').textContent='The exit is sealed. Find the correct safe-room frequency first.';
 }
 function update(dt){
@@ -176,14 +182,14 @@ function update(dt){
   if(nearest<260 && levelClock-lastWhisper>(level===2?4.8:6.5)){sound('whisper');lastWhisper=levelClock;}
   if(nearest<150 && levelClock-lastGrowl>(level===2?2.8:4.2)){sound('growl');lastGrowl=levelClock;}
   if(nearest<92 && levelClock-lastHeartbeat>1.25){sound('heartbeat');lastHeartbeat=levelClock;}
- if(time<=0||battery<=0){state='lose';closeRadio();updateHUD();syncStartButton();$('message').textContent='The signal died before you escaped. Restart and try another route.';return;}
+ if(time<=0||battery<=0){state='lose';closeRadio();updateHUD();updateAmbience();syncStartButton();$('message').textContent='The signal died before you escaped. Restart and try another route.';return;}
  if(!radio)move(dt);
  ghosts.forEach(g=>{
   const dx=player.x-g.x,dy=player.y-g.y,d=Math.hypot(dx,dy)||1;
   const sp=g.speed*(radio?1.12:1);
   let nx=g.x+dx/d*sp*dt,ny=g.y+dy/d*sp*dt;
   if(!collides(nx,g.y,g.r))g.x=nx;if(!collides(g.x,ny,g.r))g.y=ny;
-  if(d<player.r+g.r+2&&player.invuln===0){health--;player.invuln=1.5;player.x=90;player.y=500;$('message').textContent='A ghost found you. Keep moving!';sound('scream');if(health<=0){state='lose';closeRadio();syncStartButton();}updateHUD();}
+  if(d<player.r+g.r+2&&player.invuln===0){health--;player.invuln=1.5;player.x=90;player.y=500;$('message').textContent='A ghost found you. Keep moving!';sound('scream');if(health<=0){state='lose';closeRadio();updateAmbience();syncStartButton();}updateHUD();}
  });
  updateHUD();
 }
