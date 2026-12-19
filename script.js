@@ -158,10 +158,9 @@ function update(dt){
 }
 function draw(){
  ctx.fillStyle='#080f14';ctx.fillRect(0,0,W,H);
- // floor grid
- for(let y=24;y<H-24;y+=40)for(let x=24;x<W-24;x+=40){ctx.fillStyle=((x+y)/40)%2?'#111d22':'#132126';ctx.fillRect(x,y,39,39);}
- // subtle floor lighting
- ctx.fillStyle='#1a2a2d';ctx.fillRect(24,24,752,552);
+ // subtle floor base + tile grid
+ ctx.fillStyle='#101b1e';ctx.fillRect(24,24,752,552);
+ for(let y=24;y<H-24;y+=40)for(let x=24;x<W-24;x+=40){ctx.fillStyle=((x+y)/40)%2?'#142226':'#18282c';ctx.fillRect(x,y,39,39);}
  walls.forEach(w=>{ctx.fillStyle='#354148';ctx.fillRect(w.x,w.y,w.w,w.h);ctx.fillStyle='#536169';ctx.fillRect(w.x,w.y,w.w,4);});
  // interference fields
  interference.forEach(z=>{ctx.fillStyle='rgba(157,65,177,.13)';ctx.beginPath();ctx.arc(z.x,z.y,z.r,0,Math.PI*2);ctx.fill();ctx.strokeStyle='rgba(196,113,220,.35)';ctx.stroke();});
