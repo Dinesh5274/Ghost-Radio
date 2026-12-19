@@ -296,8 +296,15 @@ function draw(){
   ctx.fillRect(gx-6,gy-2,4,4);ctx.fillRect(gx+3,gy-2,4,4);
   ctx.restore();
  });
- // player + flashlight
- ctx.save();ctx.globalCompositeOperation='lighter';let glow=ctx.createRadialGradient(player.x,player.y,5,player.x,player.y,145);glow.addColorStop(0,'rgba(190,230,170,.22)');glow.addColorStop(1,'rgba(120,170,130,0)');ctx.fillStyle=glow;ctx.beginPath();ctx.arc(player.x,player.y,145,0,Math.PI*2);ctx.fill();ctx.restore();
+ // player + directional flashlight beam
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ const lowBattFlicker=battery<25?(.72+.28*Math.sin(levelClock*29)):1;
+ const aim=Math.atan2(player.faceY,player.faceX);
+ const beamLen=195*lowBattFlicker;
+ const beam=ctx.createRadialGradient(player.x,player.y,10,player.x+Math.cos(aim)*65,player.y+Math.sin(aim)*65,beamLen);
+ beam.addColorStop(0,'rgba(220,245,195,.24)');beam.addColorStop(1,'rgba(120,175,130,0)');
+ ctx.fillStyle=beam;ctx.beginPath();ctx.moveTo(player.x,player.y);ctx.arc(player.x,player.y,beamLen,aim-.44,aim+.44);ctx.closePath();ctx.fill();
+ let glow=ctx.createRadialGradient(player.x,player.y,5,player.x,player.y,135);glow.addColorStop(0,`rgba(190,230,170,${.19*lowBattFlicker})`);glow.addColorStop(1,'rgba(120,170,130,0)');ctx.fillStyle=glow;ctx.beginPath();ctx.arc(player.x,player.y,135,0,Math.PI*2);ctx.fill();ctx.restore();
  const isMoving=!radio&&(keys.ArrowLeft||keys.ArrowRight||keys.ArrowUp||keys.ArrowDown||keys.a||keys.d||keys.w||keys.s);
  const walkPhase=isMoving?levelClock*13:0;
  const legSwing=isMoving?Math.sin(walkPhase)*3.2:0;
