@@ -246,7 +246,22 @@ function draw(){
   if(near(player,clue,48)&&!radio){ctx.fillStyle='rgba(8,14,16,.85)';ctx.fillRect(clue.x-28,clue.y-30,56,16);ctx.fillStyle='#ffe292';ctx.font='bold 10px monospace';ctx.textAlign='center';ctx.fillText('[E] READ',clue.x,clue.y-19);ctx.textAlign='left';}
  }
  // exit
- if(exit){ctx.strokeStyle=safeKnown?'#8dff9c':'#6d777a';ctx.lineWidth=4;ctx.beginPath();ctx.arc(exit.x,exit.y,exit.r,0,Math.PI*2);ctx.stroke();ctx.fillStyle=safeKnown?'rgba(91,255,126,.25)':'rgba(100,110,115,.12)';ctx.beginPath();ctx.arc(exit.x,exit.y,exit.r-4,0,Math.PI*2);ctx.fill();}
+ if(exit){
+  const p=.5+.5*Math.sin(levelClock*4.6);
+  if(safeKnown){
+   const eg=ctx.createRadialGradient(exit.x,exit.y,4,exit.x,exit.y,exit.r*2.4+p*8);
+   eg.addColorStop(0,'rgba(120,255,155,.32)');eg.addColorStop(1,'rgba(120,255,155,0)');
+   ctx.fillStyle=eg;ctx.beginPath();ctx.arc(exit.x,exit.y,exit.r*2.4+p*8,0,Math.PI*2);ctx.fill();
+  }
+  ctx.save();ctx.translate(exit.x,exit.y);ctx.rotate(levelClock*(safeKnown?1.1:.35));
+  ctx.strokeStyle=safeKnown?'#8dff9c':'#6d777a';ctx.lineWidth=2.5;ctx.setLineDash([7,5]);
+  ctx.beginPath();ctx.arc(0,0,exit.r+5,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);ctx.restore();
+  ctx.strokeStyle=safeKnown?'#8dff9c':'#6d777a';ctx.lineWidth=3.5;ctx.beginPath();ctx.arc(exit.x,exit.y,exit.r,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle=safeKnown?`rgba(91,255,126,${.18+p*.14})`:'rgba(100,110,115,.12)';ctx.beginPath();ctx.arc(exit.x,exit.y,exit.r-4,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=safeKnown?'#d4ffda':'#95a1a6';ctx.font='bold 9px monospace';ctx.textAlign='center';ctx.fillText(safeKnown?'OPEN':'LOCKED',exit.x,exit.y+3);
+  if(near(player,exit,58)&&!radio){ctx.fillStyle='rgba(8,14,16,.88)';ctx.fillRect(exit.x-32,exit.y+exit.r+10,64,16);ctx.fillStyle=safeKnown?'#9dffab':'#c7cdd0';ctx.font='bold 10px monospace';ctx.fillText(safeKnown?'[E] EXIT':'SEALED',exit.x,exit.y+exit.r+21);}
+  ctx.textAlign='left';
+ }
  // Smooth floating ghosts with layered glow, drifting wisps and subtle flicker
  ghosts.forEach((g,i)=>{
   const t=levelClock+g.phase+i*.73;
