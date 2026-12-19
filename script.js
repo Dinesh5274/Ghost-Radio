@@ -6,7 +6,7 @@ let state='menu',level=0,score=0,bestScore=0,time=180,battery=100,health=3,last=
 try{bestScore=Math.max(0,parseInt(localStorage.getItem('ghostRadioBestScore')||'0',10)||0);}catch{}
 let phase=0,calibrationProgress=0,locked=false,audioCtx=null,muted=false,lastStep=0,lastWhisper=0,lastGrowl=0,lastHeartbeat=0,ambientOsc=null,ambientGain=null,stepCount=0,lastTuneAt=0;
 const player={x:90,y:500,r:11,speed:190,invuln:0,faceX:0,faceY:-1};
-let walls=[],ghosts=[],clue=null,exit=null,interference=[],lamps=[],safeKnown=false,fragments=0,keys={};
+let walls=[],ghosts=[],clue=null,exit=null,interference=[],lamps=[],batteries=[],safeKnown=false,fragments=0,keys={};
 const levels=[
  {name:'THE FIRST SIGNAL',target:91.5,seconds:180,ghosts:1,clue:'A maintenance note: “The shelter hums at ninety-one point five.”',layout:0},
  {name:'THE DISTORTED SIGNAL',target:96.2,seconds:165,ghosts:2,clue:'A torn log: “Ignore the carrier at 94.0. The real pulse is 96.2.”',layout:1},
@@ -81,6 +81,7 @@ function sound(name){
  }
  if(name==='scream'){tone(520,.8,'sawtooth',.05,-390);tone(760,.55,'triangle',.03,-500);noiseBurst(.7,.03,3200);}
  if(name==='lock'){tone(660,.12,'sine',.04,180);setTimeout(()=>tone(990,.2,'sine',.035,100),130);}
+ if(name==='pickup'){tone(520,.08,'triangle',.035,240);setTimeout(()=>tone(780,.14,'sine',.03,140),85);}
 }
 function closeRadio(){radio=false;keys[' ']=false;$('radioPanel').style.display='none';}
 function resetCalibration(){phase=0.72;calibrationProgress=0;locked=false;}
@@ -112,6 +113,7 @@ function buildLevel(){
  for(let i=0;i<L.ghosts;i++)ghosts.push({x:level===0?650-i*45:600-i*100,y:level===0?470-i*90:130+i*140,r:13,speed:level===0?55:level===1?67:78,phase:Math.random()*6});
  interference=level===0?[]:[{x:390,y:300,r:48},{x:690,y:450,r:42}];
  lamps=[{x:100,y:490,tint:'141,255,156'},{x:430,y:120,tint:'255,190,115'},{x:700,y:75,tint:'141,255,156'},...(level>0?[{x:580,y:470,tint:'255,115,125'}]:[])];
+ batteries=level===0?[{x:450,y:95,taken:false},{x:140,y:390,taken:false}]:level===1?[{x:450,y:95,taken:false},{x:570,y:515,taken:false}]:[{x:260,y:120,taken:false},{x:590,y:260,taken:false}];
  $('level').textContent=(level+1)+'/3';$('message').textContent='Find the maintenance note. Press E near it to read the clue.';
 }
 function updateHUD(){
@@ -185,6 +187,9 @@ function update(dt){
   if(nearest<92 && levelClock-lastHeartbeat>1.25){sound('heartbeat');lastHeartbeat=levelClock;}
  if(time<=0||battery<=0){state='lose';closeRadio();updateHUD();updateAmbience();syncStartButton();$('message').textContent='The signal died before you escaped. Restart and try another route.';return;}
  if(!radio)move(dt);
+ batteries.forEach(b=>{
+  if(!b.taken&&near(player,b,24)){b.taken=true;battery=Math.min(100,battery+25);score+=25;sound('pickup');$('message').textContent='Battery cell recovered (+25% battery, +25 score).';updateHUD();}
+ });
  ghosts.forEach(g=>{
   const dx=player.x-g.x,dy=player.y-g.y,d=Math.hypot(dx,dy)||1;
   const sp=g.speed*(radio?1.12:1);
@@ -218,6 +223,18 @@ function draw(){
  });
  // interference fields
  interference.forEach(z=>{ctx.fillStyle='rgba(157,65,177,.13)';ctx.beginPath();ctx.arc(z.x,z.y,z.r,0,Math.PI*2);ctx.fill();ctx.strokeStyle='rgba(196,113,220,.35)';ctx.stroke();});
+ // battery pickups
+ batteries.forEach((b,i)=>{
+  if(b.taken)return;
+  const bob=Math.sin(levelClock*3.6+i)*2;
+  const bg=ctx.createRadialGradient(b.x,b.y+bob,2,b.x,b.y+bob,20);
+  bg.addColorStop(0,'rgba(120,255,180,.28)');bg.addColorStop(1,'rgba(120,255,180,0)');
+  ctx.fillStyle=bg;ctx.beginPath();ctx.arc(b.x,b.y+bob,20,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#244f3a';ctx.strokeStyle='#7cffb5';ctx.lineWidth=1.5;
+  ctx.fillRect(b.x-6,b.y-8+bob,12,16);ctx.strokeRect(b.x-6,b.y-8+bob,12,16);
+  ctx.fillStyle='#a8ffd0';ctx.fillRect(b.x-3,b.y-11+bob,6,3);
+  ctx.fillRect(b.x-3,b.y-3+bob,6,7);
+ });
  // clue
  if(clue&&!clue.found){ctx.fillStyle='#e8d28a';ctx.fillRect(clue.x-7,clue.y-9,14,18);ctx.fillStyle='#473d27';ctx.fillRect(clue.x-4,clue.y-5,8,2);}
  // exit
