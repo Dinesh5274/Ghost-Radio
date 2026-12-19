@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id);
 const W=800,H=600, TILE=40;
 let state='menu',level=0,score=0,bestScore=0,time=180,battery=100,health=3,last=0,radio=false,frequency=88,scanned=false,signal='STATIC',hint='',levelClock=0;
 try{bestScore=Math.max(0,parseInt(localStorage.getItem('ghostRadioBestScore')||'0',10)||0);}catch{}
-let phase=0,calibrationProgress=0,locked=false,audioCtx=null,lastStep=0,lastWhisper=0,lastGrowl=0,lastHeartbeat=0,ambientOsc=null,ambientGain=null,stepCount=0,lastTuneAt=0;
+let phase=0,calibrationProgress=0,locked=false,audioCtx=null,muted=false,lastStep=0,lastWhisper=0,lastGrowl=0,lastHeartbeat=0,ambientOsc=null,ambientGain=null,stepCount=0,lastTuneAt=0;
 const player={x:90,y:500,r:11,speed:190,invuln:0,faceX:0,faceY:-1};
 let walls=[],ghosts=[],clue=null,exit=null,interference=[],safeKnown=false,fragments=0,keys={};
 const levels=[
@@ -13,6 +13,12 @@ const levels=[
  {name:'THE FINAL BROADCAST',target:103.4,seconds:150,ghosts:2,clue:'Three relay marks read 101.0 · 102.2 · 103.4. The last one is the key.',layout:2}
 ];
 
+function toggleMute(){
+ muted=!muted;
+ const btn=$('mute');
+ if(btn){btn.textContent=muted?'AUDIO: OFF':'AUDIO: ON';btn.setAttribute('aria-pressed',String(muted));}
+ if(ambientGain&&audioCtx)ambientGain.gain.setTargetAtTime(muted?0:0.012,audioCtx.currentTime,.08);
+}
 function ensureAudio(){
  if(!audioCtx){
   const AC=window.AudioContext||window.webkitAudioContext;
@@ -27,7 +33,7 @@ function startAmbience(){
  const filter=audioCtx.createBiquadFilter();
  ambientOsc.type='sawtooth';ambientOsc.frequency.value=level===2?43:level===1?49:55;
  filter.type='lowpass';filter.frequency.value=150;
- ambientGain.gain.value=0.012;
+ ambientGain.gain.value=muted?0:0.012;
  ambientOsc.connect(filter);filter.connect(ambientGain);ambientGain.connect(audioCtx.destination);
  ambientOsc.start();
 }
@@ -50,6 +56,7 @@ function noiseBurst(duration=.35,volume=.025,lowpass=1800){
  src.buffer=buf;src.connect(filter);filter.connect(g);g.connect(audioCtx.destination);src.start();
 }
 function sound(name){
+ if(muted)return;
  ensureAudio();if(!audioCtx)return;
  if(name==='step'){
   const pitch=stepCount++%2?78:96;
@@ -287,7 +294,7 @@ function draw(){
  if(state==='menu'||state==='paused'||state==='win'||state==='lose'){ctx.fillStyle='rgba(2,6,9,.82)';ctx.fillRect(0,0,W,H);ctx.textAlign='center';ctx.fillStyle='#a3ffad';ctx.font='bold 38px monospace';ctx.fillText(state==='menu'?'GHOST RADIO':state==='paused'?'PAUSED':state==='win'?'BROADCAST COMPLETE':'SIGNAL LOST',400,230);ctx.fillStyle='#dce7e1';ctx.font='17px monospace';ctx.fillText(state==='menu'?'A three-floor survival transmission':state==='paused'?'Signal held in standby':state==='win'?'You escaped Facility 09.':'The entities consumed the signal.',400,270);ctx.font='14px monospace';ctx.fillText(state==='menu'?'Press START GAME below':state==='paused'?'Press P or RESUME to continue':'Press PLAY AGAIN to try another run',400,315);ctx.textAlign='left';}
 }
 function frame(t){let dt=Math.min(.04,(t-last)/1000||0);last=t;update(dt);draw();requestAnimationFrame(frame);}
-window.addEventListener('keydown',e=>{let k=e.key.toLowerCase();if(k==='p'&&!e.repeat&&(state==='playing'||state==='paused')){togglePause();return;}keys[e.key]=true;keys[k]=true;if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();
+window.addEventListener('keydown',e=>{let k=e.key.toLowerCase();if(k==='m'&&!e.repeat){toggleMute();return;}if(k==='p'&&!e.repeat&&(state==='playing'||state==='paused')){togglePause();return;}keys[e.key]=true;keys[k]=true;if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();
  if(state!=='playing')return;
  if(k===' '&&!radio){radio=true;resetCalibration();$('radioPanel').style.display='block';updateSignal();sound('static');}
  if(k===' '&&radio&&!e.repeat)scan();
@@ -303,5 +310,6 @@ window.addEventListener('keyup',e=>{keys[e.key]=false;keys[e.key.toLowerCase()]=
 window.addEventListener('blur',()=>{keys={};});
 $('start').onclick=()=>{ensureAudio();startAmbience();if(state==='playing'||state==='paused')togglePause();else start();};
 $('restart').onclick=()=>{ensureAudio();startAmbience();start();};
+$('mute').onclick=()=>toggleMute();
 buildLevel();state='menu';$('level').textContent='—';$('time').textContent='—';$('battery').textContent='—';$('best').textContent=bestScore;$('health').textContent='♥ ♥ ♥';requestAnimationFrame(frame);
 })();
