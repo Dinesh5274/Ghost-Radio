@@ -100,7 +100,14 @@ function buildLevel(){
  interference=level===0?[]:[{x:390,y:300,r:48},{x:690,y:450,r:42}];
  $('level').textContent=(level+1)+'/3';$('message').textContent='Find the maintenance note. Press E near it to read the clue.';
 }
-function start(){state='playing';level=0;score=0;health=3;buildLevel();$('start').textContent='RESUME';}
+function updateHUD(){
+ const h=Math.max(0,Math.min(3,health));
+ $('time').textContent=Math.ceil(Math.max(0,time))+'s';
+ $('battery').textContent=Math.ceil(Math.max(0,battery))+'%';
+ $('score').textContent=score;
+ $('health').textContent=('♥ '.repeat(h)+'♡ '.repeat(3-h)).trim();
+}
+function start(){state='playing';level=0;score=0;health=3;buildLevel();updateHUD();$('start').textContent='RESUME';}
 function near(a,b,d){return Math.hypot(a.x-b.x,a.y-b.y)<d}
 function collides(x,y,r){return walls.some(w=>x+r>w.x&&x-r<w.x+w.w&&y+r>w.y&&y-r<w.y+w.h)}
 function move(dt){
@@ -135,7 +142,7 @@ function scan(){
 }
 function interact(){
  if(clue&&!clue.found&&near(player,clue,42)){clue.found=true;score+=50;$('message').textContent=levels[level].clue+' Tune the radio to the frequency hidden in the clue.';return;}
- if(near(player,exit,48)&&safeKnown){score+=250;level++;if(level>=3){state='win';closeRadio();$('message').textContent='You escaped Facility 09. The final broadcast is silent.';}else{buildLevel();$('message').textContent='Level cleared. The next floor is worse.';}return;}
+ if(near(player,exit,48)&&safeKnown){score+=250;level++;if(level>=3){state='win';closeRadio();updateHUD();$('message').textContent='You escaped Facility 09. The final broadcast is silent.';}else{buildLevel();updateHUD();$('message').textContent='Level cleared. The next floor is worse.';}return;}
  if(near(player,exit,48)&&!safeKnown)$('message').textContent='The exit is sealed. Find the correct safe-room frequency first.';
 }
 function update(dt){
@@ -147,16 +154,16 @@ function update(dt){
   if(nearest<260 && levelClock-lastWhisper>(level===2?4.8:6.5)){sound('whisper');lastWhisper=levelClock;}
   if(nearest<150 && levelClock-lastGrowl>(level===2?2.8:4.2)){sound('growl');lastGrowl=levelClock;}
   if(nearest<92 && levelClock-lastHeartbeat>1.25){sound('heartbeat');lastHeartbeat=levelClock;}
- if(time<=0||battery<=0){state='lose';closeRadio();$('message').textContent='The signal died before you escaped. Restart and try another route.';return;}
+ if(time<=0||battery<=0){state='lose';closeRadio();updateHUD();$('message').textContent='The signal died before you escaped. Restart and try another route.';return;}
  if(!radio)move(dt);
  ghosts.forEach(g=>{
   const dx=player.x-g.x,dy=player.y-g.y,d=Math.hypot(dx,dy)||1;
   const sp=g.speed*(radio?1.12:1);
   let nx=g.x+dx/d*sp*dt,ny=g.y+dy/d*sp*dt;
   if(!collides(nx,g.y,g.r))g.x=nx;if(!collides(g.x,ny,g.r))g.y=ny;
-  if(d<player.r+g.r+2&&player.invuln===0){health--;player.invuln=1.5;player.x=90;player.y=500;$('message').textContent='A ghost found you. Keep moving!';sound('scream');if(health<=0){state='lose';closeRadio();}}
+  if(d<player.r+g.r+2&&player.invuln===0){health--;player.invuln=1.5;player.x=90;player.y=500;$('message').textContent='A ghost found you. Keep moving!';sound('scream');if(health<=0){state='lose';closeRadio();}updateHUD();}
  });
- $('time').textContent=Math.ceil(time)+'s';$('battery').textContent=Math.ceil(battery)+'%';$('score').textContent=score;$('health').textContent='♥ '.repeat(Math.max(0,health));
+ updateHUD();
 }
 function draw(){
  ctx.fillStyle='#080f14';ctx.fillRect(0,0,W,H);
