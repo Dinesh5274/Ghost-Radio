@@ -6,7 +6,7 @@ let state='menu',level=0,score=0,bestScore=0,time=180,battery=100,health=3,last=
 try{bestScore=Math.max(0,parseInt(localStorage.getItem('ghostRadioBestScore')||'0',10)||0);}catch{}
 let phase=0,calibrationProgress=0,locked=false,audioCtx=null,muted=false,lastStep=0,lastWhisper=0,lastGrowl=0,lastHeartbeat=0,ambientOsc=null,ambientGain=null,stepCount=0,lastTuneAt=0;
 const player={x:90,y:500,r:11,speed:190,invuln:0,faceX:0,faceY:-1};
-let walls=[],ghosts=[],clue=null,exit=null,interference=[],safeKnown=false,fragments=0,keys={};
+let walls=[],ghosts=[],clue=null,exit=null,interference=[],lamps=[],safeKnown=false,fragments=0,keys={};
 const levels=[
  {name:'THE FIRST SIGNAL',target:91.5,seconds:180,ghosts:1,clue:'A maintenance note: “The shelter hums at ninety-one point five.”',layout:0},
  {name:'THE DISTORTED SIGNAL',target:96.2,seconds:165,ghosts:2,clue:'A torn log: “Ignore the carrier at 94.0. The real pulse is 96.2.”',layout:1},
@@ -111,6 +111,7 @@ function buildLevel(){
  ghosts=[];
  for(let i=0;i<L.ghosts;i++)ghosts.push({x:level===0?650-i*45:600-i*100,y:level===0?470-i*90:130+i*140,r:13,speed:level===0?55:level===1?67:78,phase:Math.random()*6});
  interference=level===0?[]:[{x:390,y:300,r:48},{x:690,y:450,r:42}];
+ lamps=[{x:100,y:490,tint:'141,255,156'},{x:430,y:120,tint:'255,190,115'},{x:700,y:75,tint:'141,255,156'},...(level>0?[{x:580,y:470,tint:'255,115,125'}]:[])];
  $('level').textContent=(level+1)+'/3';$('message').textContent='Find the maintenance note. Press E near it to read the clue.';
 }
 function updateHUD(){
@@ -198,6 +199,14 @@ function draw(){
  // subtle floor base + tile grid
  ctx.fillStyle='#101b1e';ctx.fillRect(24,24,752,552);
  for(let y=24;y<H-24;y+=40)for(let x=24;x<W-24;x+=40){ctx.fillStyle=((x+y)/40)%2?'#142226':'#18282c';ctx.fillRect(x,y,39,39);}
+ // flickering overhead emergency lamps
+ lamps.forEach((l,i)=>{
+  const f=Math.sin(levelClock*(3.1+level*1.2)+i*2.4);
+  const pulse=f>0.92?0.05:(0.10+0.03*Math.sin(levelClock*1.7+i));
+  const lg=ctx.createRadialGradient(l.x,l.y,4,l.x,l.y,118);
+  lg.addColorStop(0,`rgba(${l.tint},${pulse})`);lg.addColorStop(1,`rgba(${l.tint},0)`);
+  ctx.fillStyle=lg;ctx.beginPath();ctx.arc(l.x,l.y,118,0,Math.PI*2);ctx.fill();
+ });
  walls.forEach(w=>{ctx.fillStyle='#354148';ctx.fillRect(w.x,w.y,w.w,w.h);ctx.fillStyle='#536169';ctx.fillRect(w.x,w.y,w.w,4);});
  // interference fields
  interference.forEach(z=>{ctx.fillStyle='rgba(157,65,177,.13)';ctx.beginPath();ctx.arc(z.x,z.y,z.r,0,Math.PI*2);ctx.fill();ctx.strokeStyle='rgba(196,113,220,.35)';ctx.stroke();});
