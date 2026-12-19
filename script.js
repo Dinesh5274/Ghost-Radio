@@ -107,7 +107,19 @@ function updateHUD(){
  $('score').textContent=score;
  $('health').textContent=('♥ '.repeat(h)+'♡ '.repeat(3-h)).trim();
 }
-function start(){state='playing';level=0;score=0;health=3;buildLevel();updateHUD();$('start').textContent='RESUME';}
+function syncStartButton(){
+ const btn=$('start');
+ if(state==='playing')btn.textContent='PAUSE';
+ else if(state==='paused')btn.textContent='RESUME';
+ else if(state==='win'||state==='lose')btn.textContent='PLAY AGAIN';
+ else btn.textContent='START GAME';
+}
+function togglePause(){
+ if(state==='playing'){state='paused';keys={};$('message').textContent='Transmission paused. Press P or RESUME to continue.';}
+ else if(state==='paused'){state='playing';$('message').textContent='Transmission resumed.';}
+ syncStartButton();
+}
+function start(){state='playing';level=0;score=0;health=3;buildLevel();updateHUD();syncStartButton();}
 function near(a,b,d){return Math.hypot(a.x-b.x,a.y-b.y)<d}
 function collides(x,y,r){return walls.some(w=>x+r>w.x&&x-r<w.x+w.w&&y+r>w.y&&y-r<w.y+w.h)}
 function move(dt){
@@ -142,7 +154,7 @@ function scan(){
 }
 function interact(){
  if(clue&&!clue.found&&near(player,clue,42)){clue.found=true;score+=50;$('message').textContent=levels[level].clue+' Tune the radio to the frequency hidden in the clue.';return;}
- if(near(player,exit,48)&&safeKnown){score+=250;level++;if(level>=3){state='win';closeRadio();updateHUD();$('message').textContent='You escaped Facility 09. The final broadcast is silent.';}else{buildLevel();updateHUD();$('message').textContent='Level cleared. The next floor is worse.';}return;}
+ if(near(player,exit,48)&&safeKnown){score+=250;level++;if(level>=3){state='win';closeRadio();updateHUD();syncStartButton();$('message').textContent='You escaped Facility 09. The final broadcast is silent.';}else{buildLevel();updateHUD();$('message').textContent='Level cleared. The next floor is worse.';}return;}
  if(near(player,exit,48)&&!safeKnown)$('message').textContent='The exit is sealed. Find the correct safe-room frequency first.';
 }
 function update(dt){
@@ -154,14 +166,14 @@ function update(dt){
   if(nearest<260 && levelClock-lastWhisper>(level===2?4.8:6.5)){sound('whisper');lastWhisper=levelClock;}
   if(nearest<150 && levelClock-lastGrowl>(level===2?2.8:4.2)){sound('growl');lastGrowl=levelClock;}
   if(nearest<92 && levelClock-lastHeartbeat>1.25){sound('heartbeat');lastHeartbeat=levelClock;}
- if(time<=0||battery<=0){state='lose';closeRadio();updateHUD();$('message').textContent='The signal died before you escaped. Restart and try another route.';return;}
+ if(time<=0||battery<=0){state='lose';closeRadio();updateHUD();syncStartButton();$('message').textContent='The signal died before you escaped. Restart and try another route.';return;}
  if(!radio)move(dt);
  ghosts.forEach(g=>{
   const dx=player.x-g.x,dy=player.y-g.y,d=Math.hypot(dx,dy)||1;
   const sp=g.speed*(radio?1.12:1);
   let nx=g.x+dx/d*sp*dt,ny=g.y+dy/d*sp*dt;
   if(!collides(nx,g.y,g.r))g.x=nx;if(!collides(g.x,ny,g.r))g.y=ny;
-  if(d<player.r+g.r+2&&player.invuln===0){health--;player.invuln=1.5;player.x=90;player.y=500;$('message').textContent='A ghost found you. Keep moving!';sound('scream');if(health<=0){state='lose';closeRadio();}updateHUD();}
+  if(d<player.r+g.r+2&&player.invuln===0){health--;player.invuln=1.5;player.x=90;player.y=500;$('message').textContent='A ghost found you. Keep moving!';sound('scream');if(health<=0){state='lose';closeRadio();syncStartButton();}updateHUD();}
  });
  updateHUD();
 }
@@ -269,10 +281,10 @@ function draw(){
   ctx.fillText(locked?'SIGNAL LOCKED':aligned()?'HOLD SPACE — '+Math.floor(calibrationProgress*100)+'%':'USE W/S TO ALIGN WAVES',160,410);
   ctx.fillText('A/D FREQUENCY   W/S ALIGN WAVES   HOLD SPACE 1s   ESC CLOSE',140,455);
  }
- if(state==='menu'||state==='win'||state==='lose'){ctx.fillStyle='rgba(2,6,9,.82)';ctx.fillRect(0,0,W,H);ctx.textAlign='center';ctx.fillStyle='#a3ffad';ctx.font='bold 38px monospace';ctx.fillText(state==='menu'?'GHOST RADIO':state==='win'?'BROADCAST COMPLETE':'SIGNAL LOST',400,230);ctx.fillStyle='#dce7e1';ctx.font='17px monospace';ctx.fillText(state==='menu'?'A three-floor survival transmission':state==='win'?'You escaped Facility 09.':'The entities consumed the signal.',400,270);ctx.font='14px monospace';ctx.fillText(state==='menu'?'Press START GAME below': 'Press RESTART to try again',400,315);ctx.textAlign='left';}
+ if(state==='menu'||state==='paused'||state==='win'||state==='lose'){ctx.fillStyle='rgba(2,6,9,.82)';ctx.fillRect(0,0,W,H);ctx.textAlign='center';ctx.fillStyle='#a3ffad';ctx.font='bold 38px monospace';ctx.fillText(state==='menu'?'GHOST RADIO':state==='paused'?'PAUSED':state==='win'?'BROADCAST COMPLETE':'SIGNAL LOST',400,230);ctx.fillStyle='#dce7e1';ctx.font='17px monospace';ctx.fillText(state==='menu'?'A three-floor survival transmission':state==='paused'?'Signal held in standby':state==='win'?'You escaped Facility 09.':'The entities consumed the signal.',400,270);ctx.font='14px monospace';ctx.fillText(state==='menu'?'Press START GAME below':state==='paused'?'Press P or RESUME to continue':'Press PLAY AGAIN to try another run',400,315);ctx.textAlign='left';}
 }
 function frame(t){let dt=Math.min(.04,(t-last)/1000||0);last=t;update(dt);draw();requestAnimationFrame(frame);}
-window.addEventListener('keydown',e=>{let k=e.key.toLowerCase();keys[e.key]=true;keys[k]=true;if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();
+window.addEventListener('keydown',e=>{let k=e.key.toLowerCase();if(k==='p'&&!e.repeat&&(state==='playing'||state==='paused')){togglePause();return;}keys[e.key]=true;keys[k]=true;if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();
  if(state!=='playing')return;
  if(k===' '&&!radio){radio=true;resetCalibration();$('radioPanel').style.display='block';updateSignal();sound('static');}
  if(k===' '&&radio&&!e.repeat)scan();
@@ -286,7 +298,7 @@ window.addEventListener('keydown',e=>{let k=e.key.toLowerCase();keys[e.key]=true
 });
 window.addEventListener('keyup',e=>{keys[e.key]=false;keys[e.key.toLowerCase()]=false;});
 window.addEventListener('blur',()=>{keys={};});
-$('start').onclick=()=>{ensureAudio();startAmbience();if(state==='menu'||state==='win'||state==='lose')start();else state='playing';};
+$('start').onclick=()=>{ensureAudio();startAmbience();if(state==='playing'||state==='paused')togglePause();else start();};
 $('restart').onclick=()=>{ensureAudio();startAmbience();start();};
 buildLevel();state='menu';$('level').textContent='—';$('time').textContent='—';$('battery').textContent='—';$('health').textContent='♥ ♥ ♥';requestAnimationFrame(frame);
 })();
