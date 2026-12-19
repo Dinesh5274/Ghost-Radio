@@ -115,6 +115,7 @@ function buildLevel(){
  lamps=[{x:100,y:490,tint:'141,255,156'},{x:430,y:120,tint:'255,190,115'},{x:700,y:75,tint:'141,255,156'},...(level>0?[{x:580,y:470,tint:'255,115,125'}]:[])];
  batteries=level===0?[{x:450,y:95,taken:false},{x:140,y:390,taken:false}]:level===1?[{x:450,y:95,taken:false},{x:570,y:515,taken:false}]:[{x:260,y:120,taken:false},{x:590,y:260,taken:false}];
  $('level').textContent=(level+1)+'/3';$('message').textContent='Find the maintenance note. Press E near it to read the clue.';
+ const st=$('status');if(st)st.textContent='FLOOR 0'+(level+1)+' · '+L.name;
 }
 function updateHUD(){
  if(score>bestScore){bestScore=score;try{localStorage.setItem('ghostRadioBestScore',String(bestScore));}catch{}}
@@ -338,6 +339,14 @@ function draw(){
  ctx.restore();
  // compact objective marker
  if(state==='playing'&&!radio){ctx.fillStyle='rgba(5,12,15,.72)';ctx.fillRect(34,34,310,30);ctx.fillStyle='#c7d8ce';ctx.font='12px monospace';ctx.fillText(clue&&!clue.found?'OBJECTIVE: FIND THE YELLOW NOTE':!safeKnown?'OBJECTIVE: CALIBRATE THE RADIO':'OBJECTIVE: REACH THE GREEN EXIT',46,54);}
+ // fading floor title toast on level entry
+ if(state==='playing'&&!radio&&levelClock<3.4){
+  const a=levelClock<2.2?Math.min(1,levelClock*2.5):Math.max(0,(3.4-levelClock)/1.2);
+  ctx.save();ctx.globalAlpha=a;ctx.fillStyle='rgba(4,10,12,.82)';ctx.fillRect(220,76,360,44);
+  ctx.strokeStyle='#4f8b65';ctx.lineWidth=1;ctx.strokeRect(220,76,360,44);
+  ctx.textAlign='center';ctx.fillStyle='#8dff9c';ctx.font='bold 14px monospace';ctx.fillText('FLOOR 0'+(level+1)+' // '+levels[level].name,400,103);
+  ctx.restore();
+ }
  // proximity danger vignette
  const nearestDist=ghosts.reduce((m,g)=>Math.min(m,Math.hypot(player.x-g.x,player.y-g.y)),Infinity);
  const danger=state==='playing'?Math.max(0,Math.min(1,(210-nearestDist)/160)):0;
@@ -398,6 +407,9 @@ function draw(){
   ctx.fillStyle='#243632';ctx.fillRect(160,364,480,10);ctx.fillStyle=locked?'#8dff9c':'#a7ff9e';ctx.fillRect(160,364,480*calibrationProgress,10);
   ctx.fillStyle='#d3dfd7';ctx.font='14px monospace';
   ctx.fillText(locked?'SIGNAL LOCKED — REACH THE GREEN EXIT':aligned()?'ALIGNED! HOLD SPACE — '+Math.floor(calibrationProgress*100)+'%':'USE A/D FOR FREQUENCY & W/S TO ALIGN WAVES',160,404);
+  // recall discovered clue inside radio overlay
+  ctx.fillStyle=clue&&clue.found?'#f0da92':'#89999b';ctx.font='11px monospace';
+  ctx.fillText(clue&&clue.found?'NOTE: '+levels[level].clue:'NOTE: Missing — explore and inspect the yellow note with E.',140,435);
   ctx.fillStyle='#8da39d';ctx.font='12px monospace';
   ctx.fillText('A/D FREQUENCY   W/S ALIGN WAVES   R RESET   HOLD SPACE 1s   ESC CLOSE',140,466);
  }
