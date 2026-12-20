@@ -19,3 +19,18 @@ button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 #freq{font-size:24px;color:var(--green);font-weight:800;letter-spacing:2px}#signal{color:#f0d98c;font-weight:700}
 .small{font-size:12px;color:var(--muted);line-height:1.5}.controls{margin-top:10px}
 @media(max-width:600px){body{padding:8px}#hud{gap:5px}.pill{padding:6px 8px;font-size:12px}}
+/* Start Button Animation */
+
+#start {
+    animation: startGlow 2s ease-in-out infinite;
+}
+
+@keyframes startGlow {
+    0%, 100% {
+        box-shadow: 0 0 4px rgba(141, 255, 156, 0.15);
+    }
+
+    50% {
+        box-shadow: 0 0 16px rgba(141, 255, 156, 0.55);
+    }
+}
